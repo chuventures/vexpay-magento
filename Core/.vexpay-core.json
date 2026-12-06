@@ -1,0 +1,11 @@
+{
+  "language": "php",
+  "namespace": "VexPay\\Payment\\Core",
+  "coreVersion": "1.0.0",
+  "files": [
+    "ApiError.php",
+    "Client.php",
+    "Contract.php",
+    "Webhook.php"
+  ]
+}

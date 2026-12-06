@@ -1,0 +1,107 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="VexPay\Payment\Model\OrderActionsInterface" type="VexPay\Payment\Model\OrderActions"/>
+    <preference for="VexPay\Payment\Model\OrderLocatorInterface" type="VexPay\Payment\Model\OrderLocator"/>
+
+    <!-- Payment method facade (Magento payment gateway framework) -->
+    <virtualType name="VexPayFacade" type="Magento\Payment\Model\Method\Adapter">
+        <arguments>
+            <argument name="code" xsi:type="const">VexPay\Payment\Model\Config::METHOD_CODE</argument>
+            <argument name="formBlockType" xsi:type="string">Magento\Payment\Block\Form</argument>
+            <argument name="infoBlockType" xsi:type="string">Magento\Payment\Block\Info</argument>
+            <argument name="valueHandlerPool" xsi:type="object">VexPayValueHandlerPool</argument>
+            <argument name="validatorPool" xsi:type="object">VexPayValidatorPool</argument>
+            <argument name="commandPool" xsi:type="object">VexPayCommandPool</argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="VexPayGatewayConfig" type="Magento\Payment\Gateway\Config\Config">
+        <arguments>
+            <argument name="methodCode" xsi:type="const">VexPay\Payment\Model\Config::METHOD_CODE</argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="VexPayConfigValueHandler" type="Magento\Payment\Gateway\Config\ConfigValueHandler">
+        <arguments>
+            <argument name="configInterface" xsi:type="object">VexPayGatewayConfig</argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="VexPayValueHandlerPool" type="Magento\Payment\Gateway\Config\ValueHandlerPool">
+        <arguments>
+            <argument name="handlers" xsi:type="array">
+                <item name="default" xsi:type="string">VexPayConfigValueHandler</item>
+                <item name="active" xsi:type="string">VexPay\Payment\Gateway\Config\ActiveHandler</item>
+                <item name="can_refund" xsi:type="string">VexPay\Payment\Gateway\Config\CanRefundHandler</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="VexPayValidatorPool" type="Magento\Payment\Gateway\Validator\ValidatorPool">
+        <arguments>
+            <argument name="validators" xsi:type="array">
+                <item name="currency" xsi:type="string">VexPay\Payment\Gateway\Validator\CurrencyValidator</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="VexPayCommandPool" type="Magento\Payment\Gateway\Command\CommandPool">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="initialize" xsi:type="string">VexPay\Payment\Gateway\Command\InitializeCommand</item>
+                <item name="refund" xsi:type="string">VexPay\Payment\Gateway\Command\RefundCommand</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <!-- Own log file; API keys and secrets are never written to it. -->
+    <virtualType name="VexPayLogHandler" type="Magento\Framework\Logger\Handler\Base">
+        <arguments>
+            <argument name="fileName" xsi:type="string">/var/log/vexpay.log</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="VexPayLogger" type="Magento\Framework\Logger\Monolog">
+        <arguments>
+            <argument name="name" xsi:type="string">vexpay</argument>
+            <argument name="handlers" xsi:type="array">
+                <item name="system" xsi:type="object">VexPayLogHandler</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="VexPay\Payment\Model\PaymentUpdater">
+        <arguments>
+            <argument name="logger" xsi:type="object">VexPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="VexPay\Payment\Model\WebhookHandler">
+        <arguments>
+            <argument name="logger" xsi:type="object">VexPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="VexPay\Payment\Model\Reconciler">
+        <arguments>
+            <argument name="logger" xsi:type="object">VexPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="VexPay\Payment\Model\RefundService">
+        <arguments>
+            <argument name="logger" xsi:type="object">VexPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="VexPay\Payment\Model\OrderActions">
+        <arguments>
+            <argument name="logger" xsi:type="object">VexPayLogger</argument>
+        </arguments>
+    </type>
+
+    <!-- Keep keys and the webhook secret out of `bin/magento app:config:dump` (env.php, not config.php). -->
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="payment/vexpay/test_api_key" xsi:type="string">1</item>
+                <item name="payment/vexpay/live_api_key" xsi:type="string">1</item>
+                <item name="payment/vexpay/webhook_secret" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

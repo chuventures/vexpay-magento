@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <payment>
+            <vexpay>
+                <model>VexPayFacade</model>
+                <active>0</active>
+                <title>VEX Pay</title>
+                <mode>test</mode>
+                <currencies>USD,VES</currencies>
+                <api_base_url>https://api.vexpay.app</api_base_url>
+                <payment_action>authorize</payment_action>
+                <order_status>pending_payment</order_status>
+                <is_gateway>1</is_gateway>
+                <can_initialize>1</can_initialize>
+                <can_use_checkout>1</can_use_checkout>
+                <can_use_internal>0</can_use_internal>
+                <can_refund>1</can_refund>
+                <can_refund_partial_per_invoice>0</can_refund_partial_per_invoice>
+                <can_capture>0</can_capture>
+                <can_authorize>0</can_authorize>
+                <can_void>0</can_void>
+                <can_cancel>0</can_cancel>
+                <sort_order>10</sort_order>
+            </vexpay>
+        </payment>
+    </default>
+</config>

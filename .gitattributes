@@ -1,0 +1,4 @@
+# Left out of the public mirror (chuventures/vexpay-magento) and of Composer archives: the test
+# harness and the tests read monorepo paths (the shared contract fixtures, sdk-php).
+/dev export-ignore
+/Test export-ignore

@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="payment">
+            <group id="vexpay" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>VEX Pay</label>
+                <comment>Buyers pay on VEX Pay's checkout (Pago Móvil, débito inmediato, USDT and pesos, as your VEX Pay account allows). Settings apply per website; each website can use its own VEX Pay key.</comment>
+                <field id="active" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <config_path>payment/vexpay/active</config_path>
+                </field>
+                <field id="title" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Title</label>
+                    <config_path>payment/vexpay/title</config_path>
+                </field>
+                <field id="mode" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Mode</label>
+                    <comment>Test keys never move real money.</comment>
+                    <source_model>VexPay\Payment\Model\Config\Source\Mode</source_model>
+                    <config_path>payment/vexpay/mode</config_path>
+                </field>
+                <field id="test_api_key" translate="label comment" type="obscure" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Test API key</label>
+                    <comment>From your VEX Pay portal. Checked with VEX Pay when you save.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <config_path>payment/vexpay/test_api_key</config_path>
+                </field>
+                <field id="live_api_key" translate="label comment" type="obscure" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Live API key</label>
+                    <comment>Works once VEX Pay has approved your account for live payments.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <config_path>payment/vexpay/live_api_key</config_path>
+                </field>
+                <field id="currencies" translate="label comment" type="multiselect" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Offer VEX Pay for orders in</label>
+                    <comment>VEX Pay takes US dollars and bolívares. Orders in another currency don't see VEX Pay.</comment>
+                    <source_model>VexPay\Payment\Model\Config\Source\Currency</source_model>
+                    <config_path>payment/vexpay/currencies</config_path>
+                    <can_be_empty>1</can_be_empty>
+                </field>
+                <field id="min_order_total" translate="label" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Minimum Order Total</label>
+                    <validate>validate-zero-or-greater validate-number</validate>
+                    <config_path>payment/vexpay/min_order_total</config_path>
+                </field>
+                <field id="max_order_total" translate="label" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Maximum Order Total</label>
+                    <comment>Leave empty for no maximum.</comment>
+                    <validate>validate-zero-or-greater validate-number</validate>
+                    <config_path>payment/vexpay/max_order_total</config_path>
+                </field>
+                <field id="sort_order" translate="label" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Sort Order</label>
+                    <frontend_class>validate-number</frontend_class>
+                    <config_path>payment/vexpay/sort_order</config_path>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
