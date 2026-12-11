@@ -2,11 +2,15 @@
     "name": "vexpay/module-payment",
     "description": "VEX Pay payment method for Magento Open Source and Adobe Commerce 2.4.7 to 2.4.9: buyers pay on VEX Pay's hosted checkout and the order, invoice and credit memos follow the payment.",
     "type": "magento2-module",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "license": "MIT",
     "keywords": ["vexpay", "magento", "magento2", "adobe-commerce", "payment", "venezuela", "pago movil"],
     "homepage": "https://vexpay.app",
+    "authors": [
+        { "name": "Chu Capital, C.A.", "email": "hi@vexpay.app", "homepage": "https://vexpay.app" }
+    ],
     "support": {
+        "email": "hi@vexpay.app",
         "docs": "https://docs.vexpay.app",
         "issues": "https://github.com/chuventures/vexpay-magento/issues",
         "source": "https://github.com/chuventures/vexpay-magento"
