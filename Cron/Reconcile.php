@@ -18,6 +18,8 @@ class Reconcile
     }
 
     /**
+     * Run the job.
+     *
      * @return void
      */
     public function execute(): void

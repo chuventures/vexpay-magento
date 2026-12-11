@@ -26,14 +26,17 @@ class ReturnHandler
     }
 
     /**
+     * Re-read the payment once and tell what the buyer should see.
+     *
      * @param Order $order the checkout session's last order
-     * @param array<string, mixed> $query ignored on purpose, beyond whether the buyer canceled
+     * @param array $query ignored on purpose, beyond whether the buyer canceled
      * @return array{show: string, canceledByBuyer: bool, state: string}
      */
     public function handle(Order $order, array $query): array
     {
         $this->reconciler->sync($order);
-        $current = $this->locator->find((int) $order->getStore()->getWebsiteId(), (string) $order->getIncrementId()) ?? $order;
+        $websiteId = (int) $order->getStore()->getWebsiteId();
+        $current = $this->locator->find($websiteId, (string) $order->getIncrementId()) ?? $order;
         $state = (string) $current->getState();
 
         return [

@@ -17,6 +17,8 @@ class Reference
     public const PREFIX = 'mg_';
 
     /**
+     * The VEX Pay reference of an order.
+     *
      * @param int $websiteId
      * @param string $incrementId
      * @return string

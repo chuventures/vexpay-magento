@@ -1,14 +1,16 @@
 <?php
 
-// Copied from packages/vexpay/plugin-php-core 1.0.0 by packages/vexpay/commerce-core/scripts/copy-core.mjs. Do not edit here: change the core and copy again.
+// Copied from packages/vexpay/plugin-php-core 1.1.0 by packages/vexpay/commerce-core/scripts/copy-core.mjs. Do not edit here: change the core and copy again.
 
 declare(strict_types=1);
 
 namespace VexPay\Payment\Core;
 
 /**
- * The few VEX Pay API calls a store plugin needs, over cURL with no dependencies, so the plugin
- * never ships a second copy of an HTTP library that the platform or another module already loads.
+ * The few VEX Pay API calls a store plugin needs, with no dependencies, so the plugin never ships a
+ * second copy of an HTTP library that the platform or another module already loads. Requests go
+ * through the transport the plugin passes (WordPress plugins pass one over wp_remote_request() and
+ * copy the core without CurlTransport.php), or CurlTransport when none is passed.
  * No automatic retries: the plugin's sweep re-reads instead, and POSTs carry an Idempotency-Key.
  */
 final class Client
@@ -30,7 +32,7 @@ final class Client
      * @param string $plugin the plugin's name in the VexPay-Client header, e.g. vexpay-prestashop
      * @param string $pluginVersion the plugin's version
      * @param array{name: string, version?: string} $platform the store platform and its version, e.g. ['name' => 'prestashop', 'version' => '9.0.1']
-     * @param (callable(string, string, array<string, string>, ?string): array{status: int, headers: array<string, string>, body: string})|null $transport for tests
+     * @param (callable(string, string, array<string, string>, ?string): array{status: int, headers: array<string, string>, body: string})|null $transport the platform's HTTP client, or null for CurlTransport
      */
     public function __construct(
         private readonly string $apiKey,
@@ -53,9 +55,16 @@ final class Client
             $payload['runtimeVersion'] = PHP_VERSION;
         }
         $payload['app'] = $platform;
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- platform-neutral core; JSON_THROW_ON_ERROR covers what wp_json_encode() adds.
         $this->clientHeader = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $this->userAgent = $plugin . '/' . $pluginVersion . ' ' . $platform['name'] . (isset($platform['version']) ? '/' . $platform['version'] : '');
-        $this->transport = $transport ?? self::curl(...);
+        if ($transport === null) {
+            if (!class_exists(CurlTransport::class)) {
+                throw new \LogicException('This copy of the VEX Pay core has no CurlTransport: pass a transport to Client.');
+            }
+            $transport = new CurlTransport();
+        }
+        $this->transport = $transport;
     }
 
     /** @param array<string, mixed> $app */
@@ -143,6 +152,7 @@ final class Client
         $payload = null;
         if ($method !== 'GET') {
             $headers['Content-Type'] = 'application/json';
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- platform-neutral core; JSON_THROW_ON_ERROR covers what wp_json_encode() adds.
             $payload = json_encode($body === [] || $body === null ? new \stdClass() : $body, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         }
         if ($idempotencyKey !== null) {
@@ -158,48 +168,7 @@ final class Client
         }
         $lower = array_change_key_case($response['headers']);
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- never printed: the plugin catches ApiError and shows its own escaped text.
         throw ApiError::fromResponse($status, $parsed, $lower['x-request-id'] ?? null);
-    }
-
-    /**
-     * @param array<string, string> $headers
-     *
-     * @return array{status: int, headers: array<string, string>, body: string}
-     */
-    private static function curl(string $method, string $url, array $headers, ?string $body): array
-    {
-        $out = [];
-        $lines = [];
-        foreach ($headers as $name => $value) {
-            $lines[] = $name . ': ' . $value;
-        }
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_CUSTOMREQUEST => $method,
-            CURLOPT_HTTPHEADER => $lines,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$out): int {
-                $pair = explode(':', $line, 2);
-                if (count($pair) === 2) {
-                    $out[strtolower(trim($pair[0]))] = trim($pair[1]);
-                }
-
-                return strlen($line);
-            },
-        ]);
-        if ($body !== null) {
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
-        }
-        $result = curl_exec($ch);
-        if ($result === false) {
-            $error = curl_error($ch);
-
-            throw ApiError::connection('Could not reach VEX Pay: ' . $error);
-        }
-        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-
-        return ['status' => $status, 'headers' => $out, 'body' => (string) $result];
     }
 }

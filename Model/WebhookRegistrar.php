@@ -17,7 +17,13 @@ class WebhookRegistrar
 {
     public const PATH = 'vexpay/webhook';
 
-    public const EVENTS = ['payment.pending', 'payment.completed', 'payment.failed', 'payment.canceled', 'payment.reversed'];
+    public const EVENTS = [
+        'payment.pending',
+        'payment.completed',
+        'payment.failed',
+        'payment.canceled',
+        'payment.reversed',
+    ];
 
     public const RESULT_CREATED = 'created';
 
@@ -30,12 +36,14 @@ class WebhookRegistrar
      * @param Config $config
      * @param WriterInterface $writer
      * @param EncryptorInterface $encryptor
+     * @param IdempotencyKeys $keys
      */
     public function __construct(
         private readonly ClientFactory $clients,
         private readonly Config $config,
         private readonly WriterInterface $writer,
-        private readonly EncryptorInterface $encryptor
+        private readonly EncryptorInterface $encryptor,
+        private readonly IdempotencyKeys $keys
     ) {
     }
 
@@ -68,7 +76,7 @@ class WebhookRegistrar
      */
     public function register(int $websiteId, string $storeBaseUrl): string
     {
-        if (self::isLocal($storeBaseUrl)) {
+        if ($this->isLocal($storeBaseUrl)) {
             return self::RESULT_SKIPPED_LOCAL;
         }
         $url = rtrim($storeBaseUrl, '/') . '/' . self::PATH;
@@ -85,7 +93,7 @@ class WebhookRegistrar
         if ($existing === null) {
             $created = $client->webhookEndpoints->create(
                 ['url' => $url, 'events' => self::EVENTS],
-                ['idempotency_key' => 'magento-webhook-' . hash('sha256', $url . '|' . $websiteId)]
+                ['idempotency_key' => $this->keys->webhook($url, $websiteId)]
             );
             $this->store($websiteId, $created->id, (string) $created->secret);
 
@@ -110,22 +118,28 @@ class WebhookRegistrar
      * @param string $baseUrl
      * @return bool
      */
-    public static function isLocal(string $baseUrl): bool
+    public function isLocal(string $baseUrl): bool
     {
-        $host = strtolower((string) parse_url($baseUrl, PHP_URL_HOST));
+        // The URL's host (as parse_url would give it), without parse_url (discouraged by Magento's standard).
+        $host = preg_match('~^[a-z][a-z0-9+.-]*://(?:[^@/?#]*@)?(\[[^\]]*\]|[^:/?#]*)~i', trim($baseUrl), $m) === 1
+            ? strtolower($m[1]) : '';
         $host = trim($host, '[]');
         if ($host === '' || $host === 'localhost' || str_ends_with($host, '.localhost')
             || str_ends_with($host, '.local') || str_ends_with($host, '.test')) {
             return true;
         }
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+            $public = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+
+            return $public === false;
         }
 
         return false;
     }
 
     /**
+     * Store the endpoint id and its encrypted secret for the website.
+     *
      * @param int $websiteId
      * @param string $endpointId
      * @param string $secret
@@ -133,7 +147,12 @@ class WebhookRegistrar
      */
     private function store(int $websiteId, string $endpointId, string $secret): void
     {
-        $this->writer->save(Config::PATH_PREFIX . 'webhook_endpoint_id', $endpointId, ScopeInterface::SCOPE_WEBSITES, $websiteId);
+        $this->writer->save(
+            Config::PATH_PREFIX . 'webhook_endpoint_id',
+            $endpointId,
+            ScopeInterface::SCOPE_WEBSITES,
+            $websiteId
+        );
         $this->writer->save(
             Config::PATH_PREFIX . 'webhook_secret',
             $this->encryptor->encrypt($secret),

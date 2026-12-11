@@ -45,6 +45,8 @@ class Config
     }
 
     /**
+     * Whether VEX Pay is on for the website.
+     *
      * @param int|null $websiteId
      * @return bool
      */
@@ -76,6 +78,8 @@ class Config
     }
 
     /**
+     * Whether the website has a key for its current mode.
+     *
      * @param int|null $websiteId
      * @return bool
      */
@@ -85,6 +89,8 @@ class Config
     }
 
     /**
+     * The VEX Pay API base URL.
+     *
      * @param int|null $websiteId
      * @return string
      */
@@ -110,6 +116,8 @@ class Config
     }
 
     /**
+     * Is currency allowed.
+     *
      * @param string $currency
      * @param int|null $websiteId
      * @return bool
@@ -129,7 +137,8 @@ class Config
      */
     public function isAvailableFor(?int $websiteId, string $currency, float $total): bool
     {
-        if (!$this->isActive($websiteId) || !$this->hasApiKey($websiteId) || !$this->isCurrencyAllowed($currency, $websiteId)) {
+        if (!$this->isActive($websiteId) || !$this->hasApiKey($websiteId)
+            || !$this->isCurrencyAllowed($currency, $websiteId)) {
             return false;
         }
         $min = $this->getValue('min_order_total', $websiteId);
@@ -142,6 +151,8 @@ class Config
     }
 
     /**
+     * The webhook signing secret of the website, decrypted.
+     *
      * @param int|null $websiteId
      * @return string|null
      */
@@ -151,6 +162,8 @@ class Config
     }
 
     /**
+     * The registered webhook endpoint id of the website.
+     *
      * @param int|null $websiteId
      * @return string|null
      */
@@ -162,6 +175,8 @@ class Config
     }
 
     /**
+     * A stored encrypted setting, decrypted, or null when empty.
+     *
      * @param string $field
      * @param int|null $websiteId
      * @return string|null

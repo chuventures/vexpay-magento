@@ -51,7 +51,8 @@ class Reconciler
     {
         $now ??= time();
         $this->flags->saveFlag(self::LAST_RUN_FLAG, $now);
-        $orders = $this->locator->findStale((new \DateTimeImmutable('@' . $now))->modify('-' . self::QUIET_SECONDS . ' seconds'), self::BATCH);
+        $before = (new \DateTimeImmutable('@' . $now))->modify('-' . self::QUIET_SECONDS . ' seconds');
+        $orders = $this->locator->findStale($before, self::BATCH);
         $updated = 0;
         foreach ($orders as $order) {
             if ($this->sync($order)) {
@@ -94,7 +95,9 @@ class Reconciler
 
             return ($decision['apply'] ?? false) === true;
         } catch (\Throwable $e) {
-            $this->logger->error(sprintf('VEX Pay: re-check of order %s failed: %s', $order->getIncrementId(), $e->getMessage()));
+            $this->logger->error(
+                sprintf('VEX Pay: re-check of order %s failed: %s', $order->getIncrementId(), $e->getMessage())
+            );
 
             return false;
         }
@@ -109,11 +112,11 @@ class Reconciler
      */
     public function observe(VexPayClient $client, CheckoutSessionResponseDto $session): array
     {
-        $status = self::value($session->status);
+        $status = $this->value($session->status);
         if ($status === 'paid' && $session->paymentId) {
             $payment = $client->payments->retrieve($session->paymentId);
-            $details = self::details($payment);
-            if (self::value($payment->status) === 'REVERSED') {
+            $details = $this->details($payment);
+            if ($this->value($payment->status) === 'REVERSED') {
                 return [['status' => 'REVERSED'], $details];
             }
             $observation = ['status' => 'COMPLETED'];
@@ -125,35 +128,42 @@ class Reconciler
             return [$observation, $details];
         }
         if ($status === 'expired' || $status === 'canceled') {
-            return [['status' => 'EXPIRED', 'sessionClosed' => true], $session->paymentId ? ['paymentId' => $session->paymentId] : []];
+            return [
+                ['status' => 'EXPIRED', 'sessionClosed' => true],
+                $session->paymentId ? ['paymentId' => $session->paymentId] : [],
+            ];
         }
         if ($status === 'processing' && $session->paymentId) {
             $payment = $client->payments->retrieve($session->paymentId);
 
-            return [['status' => 'PENDING'], self::details($payment)];
+            return [['status' => 'PENDING'], $this->details($payment)];
         }
 
         return [null, []];
     }
 
     /**
+     * Payment id, method and amount received of a payment.
+     *
      * @param PaymentReceiptDto $payment
      * @return array<string, mixed>
      */
-    private static function details(PaymentReceiptDto $payment): array
+    private function details(PaymentReceiptDto $payment): array
     {
         return [
             'paymentId' => $payment->paymentId,
-            'method' => self::value($payment->method),
+            'method' => $this->value($payment->method),
             'amountReceived' => 'USD ' . number_format($payment->usdAmount, 2, '.', ''),
         ];
     }
 
     /**
+     * The string value of an enum or string.
+     *
      * @param \BackedEnum|string $value
      * @return string
      */
-    private static function value(\BackedEnum|string $value): string
+    private function value(\BackedEnum|string $value): string
     {
         return is_string($value) ? $value : (string) $value->value;
     }

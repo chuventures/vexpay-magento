@@ -20,11 +20,12 @@ interface OrderLocatorInterface
     public function find(int $websiteId, string $incrementId): ?Order;
 
     /**
-     * Runs $update with the order freshly loaded under `SELECT … FOR UPDATE`, in one transaction,
-     * so a webhook and the sweep can never both invoice.
+     * Runs $update with the order freshly loaded under `SELECT … FOR UPDATE`, in one transaction.
+     *
+     * So a webhook and the sweep can never both invoice.
      *
      * @param int $orderId
-     * @param callable(Order): mixed $update
+     * @param callable $update receives the locked Order
      * @return mixed what $update returned
      */
     public function withLock(int $orderId, callable $update);

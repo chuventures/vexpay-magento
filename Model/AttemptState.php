@@ -30,6 +30,8 @@ class AttemptState
     ];
 
     /**
+     * The stored attempt of this payment, with defaults.
+     *
      * @param InfoInterface $payment
      * @return array<string, mixed>
      */
@@ -41,19 +43,24 @@ class AttemptState
     }
 
     /**
+     * Store the attempt on the payment.
+     *
      * @param InfoInterface $payment
-     * @param array<string, mixed> $attempt
+     * @param array $attempt
      * @return void
      */
     public function write(InfoInterface $payment, array $attempt): void
     {
-        $payment->setAdditionalInformation(self::KEY, array_merge(self::DEFAULTS, array_intersect_key($attempt, self::DEFAULTS)));
+        $payment->setAdditionalInformation(
+            self::KEY,
+            array_merge(self::DEFAULTS, array_intersect_key($attempt, self::DEFAULTS))
+        );
     }
 
     /**
      * The contract's stored-attempt shape. An order canceled in Magento counts as canceled.
      *
-     * @param array<string, mixed> $attempt
+     * @param array $attempt
      * @param bool $orderCanceled
      * @return array{status: ?string, reported: string, closed: bool, canceled: bool, followUp: ?string}
      */

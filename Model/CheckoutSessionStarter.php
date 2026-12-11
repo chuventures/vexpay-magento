@@ -16,16 +16,20 @@ class CheckoutSessionStarter
      * @param Reference $reference
      * @param AttemptState $state
      * @param OrderActionsInterface $actions
+     * @param IdempotencyKeys $keys
      */
     public function __construct(
         private readonly ClientFactory $clients,
         private readonly Reference $reference,
         private readonly AttemptState $state,
-        private readonly OrderActionsInterface $actions
+        private readonly OrderActionsInterface $actions,
+        private readonly IdempotencyKeys $keys
     ) {
     }
 
     /**
+     * Create (or reuse) the checkout session of the order and return its URL.
+     *
      * @param Order $order
      * @param string $returnUrl where VEX Pay sends the buyer back (success and cancel)
      * @return string the hosted checkout URL
@@ -67,7 +71,7 @@ class CheckoutSessionStarter
         // Same key for the same order: two requests racing still get one session.
         $session = $this->clients->forWebsite($websiteId)->checkout->sessions->create(
             $params,
-            ['idempotency_key' => 'magento-session-' . $reference]
+            ['idempotency_key' => $this->keys->session($reference, $currency, $amount)]
         );
 
         $attempt['reference'] = $reference;

@@ -5,6 +5,7 @@ namespace VexPay\Payment\Model;
 
 use Magento\Framework\DB\TransactionFactory;
 use Magento\Sales\Api\CreditmemoManagementInterface;
+use Magento\Sales\Api\Data\TransactionInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\CreditmemoFactory;
@@ -61,7 +62,16 @@ class OrderActions implements OrderActionsInterface
         $invoice->register();
         $order->setState(Order::STATE_PROCESSING)
             ->setStatus($order->getConfig()->getStateDefaultStatus(Order::STATE_PROCESSING));
-        $this->transactionFactory->create()->addObject($invoice)->addObject($order)->save();
+        $save = $this->transactionFactory->create()->addObject($invoice)->addObject($order);
+        if ($paymentId !== null && $paymentId !== '') {
+            // A capture transaction for the payment: without one, Magento replaces any refund error with
+            // "If the invoice was created offline, try creating an offline credit memo".
+            $capture = $order->getPayment()->addTransaction(TransactionInterface::TYPE_CAPTURE, $invoice, true);
+            if ($capture !== null) {
+                $save->addObject($capture);
+            }
+        }
+        $save->save();
 
         try {
             // The confirmation e-mail waits for the payment (see InitializeCommand).

@@ -36,6 +36,8 @@ class WebhookHandler
     }
 
     /**
+     * Re-read the payment once and tell what the buyer should see.
+     *
      * @param string $rawBody
      * @param string|null $signature the VexPay-Signature header
      * @param int|null $now unix time (tests)
@@ -47,14 +49,23 @@ class WebhookHandler
         $lookup = function (string $ref) use ($rawBody, &$orderId): ?array {
             $parsed = $this->reference->parse($ref);
             $order = $parsed === null ? null : $this->locator->find($parsed['websiteId'], $parsed['incrementId']);
-            if ($order === null || $order->getPayment() === null || $order->getPayment()->getMethod() !== Config::METHOD_CODE) {
+            if ($order === null || $order->getPayment() === null
+                || $order->getPayment()->getMethod() !== Config::METHOD_CODE) {
+                return null;
+            }
+            $attempt = $this->state->read($order->getPayment());
+            if (!$this->sameSession($rawBody, $attempt['sessionId'] ?? null)) {
+                // Another store's order with the same number on this VEX Pay account (a staging copy,
+                // a reinstall): not ours, answered like an unknown reference.
                 return null;
             }
             $orderId = (int) $order->getEntityId();
-            $attempt = $this->state->read($order->getPayment());
             $found = [
                 'secret' => $this->config->getWebhookSecret($parsed['websiteId']),
-                'stored' => $this->state->stored($attempt, $order->getState() === \Magento\Sales\Model\Order::STATE_CANCELED),
+                'stored' => $this->state->stored(
+                    $attempt,
+                    $order->getState() === \Magento\Sales\Model\Order::STATE_CANCELED
+                ),
             ];
             $closed = $this->sessionClosedIfFailed($rawBody, $parsed['websiteId'], $attempt['sessionId'] ?? null);
             if ($closed !== null) {
@@ -64,17 +75,17 @@ class WebhookHandler
             return $found;
         };
 
-        $result = self::decide($rawBody, $signature, $lookup, [Reference::PREFIX], $now ?? time());
+        $result = $this->decide($rawBody, $signature, $lookup, [Reference::PREFIX], $now ?? time());
         if ($result['outcome'] !== 'applied' || $orderId === null) {
             return ['http' => $result['http'], 'body' => $result['body']];
         }
 
-        $data = self::data($rawBody);
+        $data = $this->data($rawBody);
         try {
             $this->locator->withLock($orderId, fn ($order) => $this->updater->apply(
                 $order,
                 $result['observation'],
-                self::details($data)
+                $this->details($data)
             ));
         } catch (\Throwable $e) {
             $this->logger->error('VEX Pay webhook could not be applied: ' . $e->getMessage());
@@ -87,28 +98,34 @@ class WebhookHandler
     }
 
     /**
-     * The shared core's webhook decision with the module's prefixes. The contract fixtures run
-     * through this same entry point with their own lookup.
+     * The shared core's webhook decision with the module's prefixes.
+     *
+     * The contract fixtures run through this same entry point with their own lookup.
      *
      * @param string $rawBody
      * @param string|null $signature
-     * @param callable(string): (array<string, mixed>|null) $lookup
+     * @param callable $lookup reference → attempt array, or null when the reference is not ours
      * @param string[] $prefixes
      * @param int $now
      * @return array<string, mixed>
      */
-    public static function decide(string $rawBody, ?string $signature, callable $lookup, array $prefixes, int $now): array
-    {
+    public function decide(
+        string $rawBody,
+        ?string $signature,
+        callable $lookup,
+        array $prefixes,
+        int $now
+    ): array {
         return Webhook::decide($rawBody, $signature, $lookup, ['prefixes' => array_values($prefixes), 'now' => $now]);
     }
 
     /**
      * Payment id, method and the amount received (for an underpaid comment) from a webhook body.
      *
-     * @param array<string, mixed> $data
+     * @param array $data
      * @return array<string, mixed>
      */
-    public static function details(array $data): array
+    public function details(array $data): array
     {
         $details = [];
         foreach (['paymentId', 'method'] as $key) {
@@ -137,7 +154,7 @@ class WebhookHandler
      */
     private function sessionClosedIfFailed(string $rawBody, int $websiteId, ?string $sessionId): ?bool
     {
-        $status = self::data($rawBody)['status'] ?? null;
+        $status = $this->data($rawBody)['status'] ?? null;
         if (!in_array($status, ['FAILED', 'CANCELED'], true) || $sessionId === null || $sessionId === '') {
             return null;
         }
@@ -147,17 +164,36 @@ class WebhookHandler
 
             return in_array($sessionStatus, ['expired', 'canceled'], true);
         } catch (\Throwable $e) {
-            $this->logger->warning('VEX Pay: checkout session lookup failed; the sweep will decide: ' . $e->getMessage());
+            $this->logger->warning(
+                'VEX Pay: checkout session lookup failed; the sweep will decide: ' . $e->getMessage()
+            );
 
             return null;
         }
     }
 
     /**
+     * Whether the event belongs to the checkout session stored on the order (true when either is unknown).
+     *
+     * @param string $rawBody
+     * @param mixed $storedSessionId
+     * @return bool
+     */
+    private function sameSession(string $rawBody, $storedSessionId): bool
+    {
+        $session = $this->data($rawBody)['checkoutSession'] ?? null;
+        $id = is_array($session) ? ($session['id'] ?? null) : null;
+
+        return !is_string($id) || !is_string($storedSessionId) || $storedSessionId === '' || $id === $storedSessionId;
+    }
+
+    /**
+     * The data object of a webhook body.
+     *
      * @param string $rawBody
      * @return array<string, mixed>
      */
-    private static function data(string $rawBody): array
+    private function data(string $rawBody): array
     {
         $parsed = json_decode($rawBody, true);
 

@@ -25,6 +25,8 @@ class ValidateApiKey
     }
 
     /**
+     * Check a VEX Pay key with VEX Pay before Magento saves it.
+     *
      * @param Encrypted $subject
      * @return void
      * @throws LocalizedException

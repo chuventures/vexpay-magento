@@ -1,6 +1,6 @@
 <?php
 
-// Copied from packages/vexpay/plugin-php-core 1.0.0 by packages/vexpay/commerce-core/scripts/copy-core.mjs. Do not edit here: change the core and copy again.
+// Copied from packages/vexpay/plugin-php-core 1.1.0 by packages/vexpay/commerce-core/scripts/copy-core.mjs. Do not edit here: change the core and copy again.
 
 declare(strict_types=1);
 

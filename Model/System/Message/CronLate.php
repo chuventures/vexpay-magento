@@ -42,15 +42,17 @@ class CronLate implements MessageInterface
      */
     public function isDisplayed()
     {
-        return self::isLate($this->flags->getFlagData(Reconciler::LAST_RUN_FLAG), time()) && $this->anyWebsiteActive();
+        return $this->isLate($this->flags->getFlagData(Reconciler::LAST_RUN_FLAG), time()) && $this->anyWebsiteActive();
     }
 
     /**
+     * Whether the last run is missing or over an hour old.
+     *
      * @param mixed $lastRun unix time of the last run, or null when it never ran
      * @param int $now
      * @return bool
      */
-    public static function isLate($lastRun, int $now): bool
+    public function isLate($lastRun, int $now): bool
     {
         return !is_numeric($lastRun) || $now - (int) $lastRun > self::LATE_AFTER_SECONDS;
     }
@@ -60,9 +62,11 @@ class CronLate implements MessageInterface
      */
     public function getText()
     {
+        // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
         return (string) __(
             'VEX Pay: the payment re-check has not run for over an hour. Make sure Magento cron (bin/magento cron:run) runs every minute, or orders whose payment update was lost stay in Pending payment.'
         );
+        // phpcs:enable Generic.Files.LineLength.TooLong
     }
 
     /**
@@ -74,6 +78,8 @@ class CronLate implements MessageInterface
     }
 
     /**
+     * Whether VEX Pay is on for any website.
+     *
      * @return bool
      */
     private function anyWebsiteActive(): bool

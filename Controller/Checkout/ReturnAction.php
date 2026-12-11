@@ -50,14 +50,18 @@ class ReturnAction implements HttpGetActionInterface
 
         if ($result['show'] === ReturnHandler::SHOW_CART) {
             $this->checkoutSession->restoreQuote();
-            $this->messages->addNoticeMessage((string) __('Your payment was not completed and the order was canceled. You can try again.'));
+            $this->messages->addNoticeMessage(
+                (string) __('Your payment was not completed and the order was canceled. You can try again.')
+            );
 
             return $redirect->setPath('checkout/cart');
         }
         if ($result['canceledByBuyer']) {
+            // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
             $this->messages->addNoticeMessage((string) __(
                 'Your order is waiting for payment. If you did not finish paying, it will be canceled when the payment page expires.'
             ));
+            // phpcs:enable Generic.Files.LineLength.TooLong
         }
 
         return $redirect->setPath('checkout/onepage/success');

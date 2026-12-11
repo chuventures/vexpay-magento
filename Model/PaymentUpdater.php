@@ -38,9 +38,11 @@ class PaymentUpdater
     }
 
     /**
+     * Apply one observation of the payment to the order, under the contract.
+     *
      * @param Order $order
-     * @param array<string, mixed> $observation the contract's observation (status, underpaid, …)
-     * @param array<string, mixed> $details paymentId, method, amountReceived (all optional)
+     * @param array $observation the contract's observation (status, underpaid, …)
+     * @param array $details paymentId, method, amountReceived (all optional)
      * @return array<string, mixed> the contract decision that was applied
      */
     public function apply(Order $order, array $observation, array $details = []): array
@@ -76,14 +78,18 @@ class PaymentUpdater
         }
 
         if ($decision['followUp'] === 'underpaid' && $stored['followUp'] !== 'underpaid') {
+            // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
             $this->actions->review($order, (string) __(
                 'VEX Pay: the buyer paid less than the order total (received: %1). Check the payment in VEX Pay before shipping.',
                 $details['amountReceived'] ?? __('unknown')
             ));
+            // phpcs:enable Generic.Files.LineLength.TooLong
         } elseif ($decision['followUp'] === 'paid_after_cancel' && $stored['followUp'] !== 'paid_after_cancel') {
+            // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
             $this->actions->comment($order, (string) __(
                 'VEX Pay: a payment completed after this order was canceled. Decide by hand whether to fulfil it or return the money.'
             ));
+            // phpcs:enable Generic.Files.LineLength.TooLong
         }
 
         $changed = $decision['status'] !== $stored['status'] || ($decision['report'] !== null && $reportOk);
@@ -99,9 +105,11 @@ class PaymentUpdater
     }
 
     /**
+     * Report a contract decision to the Magento order.
+     *
      * @param Order $order
      * @param string $report
-     * @param array<string, mixed> $attempt
+     * @param array $attempt
      * @return void
      */
     private function report(Order $order, string $report, array $attempt): void
@@ -126,7 +134,7 @@ class PaymentUpdater
      * Order comment: status, VEX Pay payment id and method. Never a bank or processor name.
      *
      * @param string $status
-     * @param array<string, mixed> $attempt
+     * @param array $attempt
      * @return string
      */
     private function statusComment(string $status, array $attempt): string

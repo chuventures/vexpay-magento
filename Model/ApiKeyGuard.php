@@ -24,6 +24,8 @@ class ApiKeyGuard
     }
 
     /**
+     * Check a key being saved with VEX Pay; throws when it is refused.
+     *
      * @param string|null $path
      * @param mixed $value the value the admin typed
      * @param int|null $websiteId
@@ -42,7 +44,9 @@ class ApiKeyGuard
         try {
             $valid = $this->registrar->isValidKey($key, $this->config->getApiBaseUrl($websiteId));
         } catch (VexPayException $e) {
-            throw new \DomainException((string) __('VEX Pay could not be reached to check the key. Try again in a few minutes.'));
+            throw new \DomainException(
+                (string) __('VEX Pay could not be reached to check the key. Try again in a few minutes.')
+            );
         }
         if (!$valid) {
             throw new \DomainException((string) __('The VEX Pay key is not valid'));

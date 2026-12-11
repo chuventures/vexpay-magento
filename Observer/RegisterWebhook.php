@@ -65,17 +65,21 @@ class RegisterWebhook implements ObserverInterface
             try {
                 $result = $this->registrar->register($websiteId, $baseUrl);
                 if ($result === WebhookRegistrar::RESULT_SKIPPED_LOCAL) {
+                    // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
                     $this->messages->addNoticeMessage((string) __(
                         'VEX Pay: %1 is a local address, so VEX Pay can not send it payment updates. The webhook will be registered when you save the settings on a public address.',
                         $baseUrl
                     ));
+                    // phpcs:enable Generic.Files.LineLength.TooLong
                 }
             } catch (\Throwable $e) {
                 $this->logger->error('VEX Pay webhook registration failed: ' . $e->getMessage());
+                // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
                 $this->messages->addErrorMessage((string) __(
                     'VEX Pay: the payment-updates webhook could not be registered for %1. Save the settings again in a few minutes.',
                     $site->getName()
                 ));
+                // phpcs:enable Generic.Files.LineLength.TooLong
             }
         }
         $this->appConfig->reinit();

@@ -45,6 +45,8 @@ interface OrderActionsInterface
     public function refundOffline(Order $order): void;
 
     /**
+     * Add a comment to the order history.
+     *
      * @param Order $order
      * @param string $comment
      * @return void
@@ -52,6 +54,8 @@ interface OrderActionsInterface
     public function comment(Order $order, string $comment): void;
 
     /**
+     * Save the order.
+     *
      * @param Order $order
      * @return void
      */

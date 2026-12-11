@@ -18,11 +18,13 @@ class RefundService
      * @param AttemptState $state
      * @param ClientFactory $clients
      * @param LoggerInterface $logger
+     * @param IdempotencyKeys $keys
      */
     public function __construct(
         private readonly AttemptState $state,
         private readonly ClientFactory $clients,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly IdempotencyKeys $keys
     ) {
     }
 
@@ -42,8 +44,9 @@ class RefundService
     }
 
     /**
-     * Reverses the payment in VEX Pay, or throws a message the admin sees (the credit memo is
-     * then not saved).
+     * Reverses the payment in VEX Pay, or throws a message the admin sees.
+     *
+     * The credit memo is then not saved.
      *
      * @param InfoInterface $payment the order payment
      * @param int $websiteId
@@ -68,13 +71,15 @@ class RefundService
             case 'reject':
                 throw new \DomainException((string) __('VEX Pay has no completed payment to refund for this order.'));
             case 'follow_up':
+                // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
                 throw new \DomainException((string) ($decision['reason'] === 'partial_refund'
                     ? __('VEX Pay can only refund the whole invoice online. Use "Refund Offline" and return the money by hand.')
                     : __('VEX Pay can not refund this payment method online. Use "Refund Offline" and return the money by hand.')));
+                // phpcs:enable Generic.Files.LineLength.TooLong
         }
 
         $paymentId = (string) $attempt['paymentId'];
-        $options = ['idempotency_key' => 'magento-refund-' . ($attempt['reference'] ?? $paymentId)];
+        $options = ['idempotency_key' => $this->keys->refund($paymentId)];
         try {
             $client = $this->clients->forWebsite($websiteId);
             if ($attempt['method'] === 'COP') {
@@ -84,9 +89,11 @@ class RefundService
             }
         } catch (VexPayException $e) {
             $this->logger->error('VEX Pay refund refused: ' . $e->getMessage());
+            // phpcs:disable Generic.Files.LineLength.TooLong -- translatable phrases stay on one line
             throw new \DomainException((string) __(
                 'VEX Pay could not refund this payment, so the credit memo was not saved. Try again later or refund offline.'
             ));
+            // phpcs:enable Generic.Files.LineLength.TooLong
         }
 
         $status = is_string($result->status) ? $result->status : (string) $result->status->value;

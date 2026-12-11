@@ -48,7 +48,9 @@ class Redirect implements HttpGetActionInterface
             $target = $this->starter->start($order, $this->url->getUrl('vexpay/checkout/return', ['_secure' => true]));
         } catch (\Throwable $e) {
             $this->logger->error('VEX Pay: could not start the checkout: ' . $e->getMessage());
-            $this->messages->addErrorMessage((string) __('We could not open the VEX Pay payment page. Please try again in a moment.'));
+            $this->messages->addErrorMessage(
+                (string) __('We could not open the VEX Pay payment page. Please try again in a moment.')
+            );
             // Let the buyer see the order instead of looping back here.
             $this->checkoutSession->setData('vexpay_returned_order_id', (string) $order->getId());
 

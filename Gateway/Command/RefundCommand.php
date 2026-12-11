@@ -34,7 +34,8 @@ class RefundCommand implements CommandInterface
         $invoiceTotal = (float) ($invoice ? $invoice->getBaseGrandTotal() : $order->getBaseGrandTotal());
 
         try {
-            $result = $this->refunds->refund($payment, (int) $order->getStore()->getWebsiteId(), $amount, $invoiceTotal);
+            $websiteId = (int) $order->getStore()->getWebsiteId();
+            $result = $this->refunds->refund($payment, $websiteId, $amount, $invoiceTotal);
         } catch (\DomainException $e) {
             throw new LocalizedException(__($e->getMessage()));
         }
