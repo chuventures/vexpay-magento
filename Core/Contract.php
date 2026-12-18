@@ -1,6 +1,6 @@
 <?php
 
-// Copied from packages/vexpay/plugin-php-core 1.1.0 by packages/vexpay/commerce-core/scripts/copy-core.mjs. Do not edit here: change the core and copy again.
+// Copied from packages/vexpay/plugin-php-core 1.2.0 by packages/vexpay/commerce-core/scripts/copy-core.mjs. Do not edit here: change the core and copy again.
 
 declare(strict_types=1);
 
@@ -55,7 +55,6 @@ final class Contract
         $in = (string) $obs['status'];
         $underpaid = ($obs['underpaid'] ?? null) === true;
         $sessionClosed = ($obs['sessionClosed'] ?? null) === true;
-        $cancelReason = $obs['cancelReason'] ?? null;
         $status = $in === 'EXPIRED' ? 'CANCELED' : ($in === 'COMPLETED' && $underpaid ? 'UNDERPAID' : $in);
 
         if (!self::shouldApplyStatus($stored['status'] ?? null, $status)) {
@@ -64,15 +63,15 @@ final class Contract
 
         $closesNow = $in === 'COMPLETED'
             || $in === 'EXPIRED'
-            || (($in === 'FAILED' || $in === 'CANCELED') && $sessionClosed)
-            || ($in === 'CANCELED' && $cancelReason === 'expired');
+            || (($in === 'FAILED' || $in === 'CANCELED') && $sessionClosed);
 
         $canceled = ($stored['canceled'] ?? false) === true;
         $target = match ($in) {
             'PENDING' => $canceled ? null : 'pending',
             'COMPLETED' => $underpaid || $canceled ? null : 'paid',
             'FAILED' => $sessionClosed ? 'failed' : null,
-            'CANCELED' => $cancelReason === 'expired' || $sessionClosed ? 'failed' : null,
+            // Contract 1.1.0: canceled (also as expired) is final only once the session is closed.
+            'CANCELED' => $sessionClosed ? 'failed' : null,
             'EXPIRED' => 'failed',
             'REVERSED' => 'refunded',
             default => null,
